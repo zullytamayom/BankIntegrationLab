@@ -1,0 +1,33 @@
+services:
+  postgres-core:
+    image: postgres:16-alpine
+    container_name: bank-postgres
+    environment:
+      POSTGRES_DB: bank_integration_db
+      POSTGRES_USER: bank_user
+      POSTGRES_PASSWORD: bank_secret_password
+    ports:
+      - "5435:5432"
+    volumes:
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bank_user -d bank_integration_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis-cache:
+    image: redis:7-alpine
+    container_name: bank-redis
+    ports:
+      - "6379:6379"
+
+  message-broker:
+    image: rabbitmq:3.13-management-alpine
+    container_name: bank-mq
+    environment:
+      RABBITMQ_DEFAULT_USER: mq_user
+      RABBITMQ_DEFAULT_PASS: mq_secret_password
+    ports:
+      - "5672:5672"   # Puerto de mensajería AMQP (donde se conecta Java)
+      - "15672:15672" # Consola web visual (http://localhost:15672) para ver colas y DLQ en vivo
